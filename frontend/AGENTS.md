@@ -27,4 +27,4 @@ Next.js 16 (App Router) + React 19 + Tailwind CSS 4 Kanban demo. Built as a stat
 ## Testing
 
 - Unit: Vitest + Testing Library + jsdom (`npm run test:unit`); tests in `src/**/*.test.ts(x)`
-- E2E: Playwright (`npm run test:e2e`); tests in `tests/`. Builds the static export and serves it from the real backend (`uv run uvicorn` in `../backend`) on port 8100. `tests/helpers.ts` has a `signIn` helper
+- E2E: Playwright (`npm run test:e2e`); tests in `tests/`. Builds the static export and serves it from the real backend (`uv run uvicorn` in `../backend`) on port 8100 with a fresh temp database per run. `tests/helpers.ts` has a `signIn` helper

@@ -6,9 +6,11 @@ FastAPI app, Python 3.13, managed with `uv`.
 
 - `app/main.py` - FastAPI app. Adds `SessionMiddleware` (signed cookie, secret from `SESSION_SECRET` env var, dev default). API routes live under `/api`; everything else is served from `static/` (mounted last so API routes take precedence)
 - `app/auth.py` - hardcoded credentials (`user`/`password`), auth routes, and the `current_user` dependency for protected routes
+- `app/db.py` - SQLite via `sqlite3`: schema (created on startup), `get_db` per-request connection dependency, `get_board_id` which creates the user and a seeded default board on first access. Path from `DB_PATH` env var, default `data/kanban.db`. See `docs/DATABASE.md`
+- `app/board.py` - board routes. Ids are exposed as `col-<n>` / `card-<n>`; anything not owned by the signed-in user's board is a 404. Every mutation returns the full board
 - `static/` - the Next.js static export served at `/`; copied in by the Docker build, gitignored. Override the location with the `STATIC_DIR` env var
-- `tests/` - pytest tests using FastAPI `TestClient`; `conftest.py` points `STATIC_DIR` at a fake export in a temp dir
-- `data/` - runtime data (SQLite DB, later), mounted as a Docker volume, gitignored
+- `tests/` - pytest tests using FastAPI `TestClient`; `conftest.py` points `STATIC_DIR` at a fake export, gives every test its own temp DB, and provides a signed-in `client` fixture
+- `data/` - runtime data (`kanban.db`), mounted as a Docker volume, gitignored
 
 ## Routes
 
@@ -16,6 +18,15 @@ FastAPI app, Python 3.13, managed with `uv`.
 - `POST /api/auth/login` - body `{username, password}`; sets session, returns `{username}` or 401
 - `POST /api/auth/logout` - clears session
 - `GET /api/auth/me` - returns `{username}` or 401
+
+Board routes (require sign-in, return the full `BoardData` board):
+
+- `GET /api/board`
+- `PUT /api/columns/{columnId}` - body `{title}`
+- `POST /api/cards` - body `{columnId, title, details?}`; appends to the column
+- `PUT /api/cards/{cardId}` - body `{title, details?}`
+- `POST /api/cards/{cardId}/move` - body `{columnId, position}`; position past the end appends
+- `DELETE /api/cards/{cardId}`
 
 ## Commands
 

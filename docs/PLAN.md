@@ -87,15 +87,15 @@ Success criteria: user approves the schema and documentation.
 
 ## Part 6: Backend
 
-- [ ] `backend/app/db.py`: connect, create tables if missing, seed user `user` with a default board (five columns, sample cards matching the current demo data)
-- [ ] `GET /api/board`: returns the signed-in user's board in the frontend `BoardData` shape
-- [ ] `PUT /api/columns/{id}`: rename column
-- [ ] `POST /api/cards`: create card in a column
-- [ ] `PUT /api/cards/{id}`: edit title/details
-- [ ] `POST /api/cards/{id}/move`: move to a column at a position (reorders positions in both columns)
-- [ ] `DELETE /api/cards/{id}`
-- [ ] All routes require a session and only touch the signed-in user's board
-- [ ] Pydantic models for request/response bodies
+- [x] `backend/app/db.py`: connect, create tables if missing, seed user `user` with a default board (five columns, sample cards matching the current demo data)
+- [x] `GET /api/board`: returns the signed-in user's board in the frontend `BoardData` shape
+- [x] `PUT /api/columns/{id}`: rename column
+- [x] `POST /api/cards`: create card in a column
+- [x] `PUT /api/cards/{id}`: edit title/details
+- [x] `POST /api/cards/{id}/move`: move to a column at a position (reorders positions in both columns)
+- [x] `DELETE /api/cards/{id}`
+- [x] All routes require a session and only touch the signed-in user's board
+- [x] Pydantic models for request bodies; every mutation returns the full updated board
 
 Tests (pytest, using a temporary DB file per test):
 - DB is created and seeded when missing; not reseeded when present
@@ -114,7 +114,7 @@ Success criteria:
 - [ ] Each action (rename, add, edit, delete, move) calls the API, then updates local state from the response
 - [ ] Column rename saves on blur/Enter, not every keystroke
 - [ ] Simple loading and error states
-- [ ] Playwright e2e uses a fresh temporary database per run
+- [x] Playwright e2e uses a fresh temporary database per run (done early in Part 6)
 
 Tests:
 - Vitest: board components with API mocked; each action calls the right endpoint
