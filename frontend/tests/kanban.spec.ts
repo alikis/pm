@@ -1,58 +1,80 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { addCard, cardIn, column, dragCardTo, signIn, uniqueTitle } from "./helpers";
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
   await signIn(page);
-});
-
-test("loads the kanban board", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Kanban Studio" })).toBeVisible();
   await expect(page.locator('[data-testid^="column-"]')).toHaveCount(5);
 });
 
-test("adds a card to a column", async ({ page }) => {
-  await page.goto("/");
-  const firstColumn = page.locator('[data-testid^="column-"]').first();
-  await firstColumn.getByRole("button", { name: /add a card/i }).click();
-  await firstColumn.getByPlaceholder("Card title").fill("Playwright card");
-  await firstColumn.getByPlaceholder("Details").fill("Added via e2e.");
-  await firstColumn.getByRole("button", { name: /add card/i }).click();
-  await expect(firstColumn.getByText("Playwright card")).toBeVisible();
+test("loads the board from the backend", async ({ page }) => {
+  await expect(page.getByRole("heading", { name: "Kanban Studio" })).toBeVisible();
+  await expect(column(page, "col-1").getByLabel("Column title")).toHaveValue(/.+/);
 });
 
-test("edits a card", async ({ page }) => {
-  await page.goto("/");
-  const card = page.getByTestId("card-card-2");
-  await card.getByRole("button", { name: /edit gather customer signals/i }).click();
-  await card.getByLabel("Card title").fill("Edited in e2e");
-  await card.getByLabel("Card details").fill("New details.");
+test("added card persists after reload", async ({ page }) => {
+  const title = uniqueTitle("Added");
+  await addCard(page, "col-1", title);
+  await page.reload();
+  await expect(cardIn(page, "col-1", title)).toBeVisible();
+  await expect(cardIn(page, "col-1", title)).toContainText("Created by e2e.");
+});
+
+test("edited card persists after reload", async ({ page }) => {
+  const title = uniqueTitle("Before edit");
+  const edited = uniqueTitle("After edit");
+  await addCard(page, "col-2", title);
+  // Pin the card by id: in edit mode its title is an input value, not text.
+  const card = page.getByTestId(
+    (await cardIn(page, "col-2", title).getAttribute("data-testid"))!
+  );
+  await card.getByRole("button", { name: /^edit/i }).click();
+  await card.getByLabel("Card title").fill(edited);
+  await card.getByLabel("Card details").fill("Edited details.");
   await card.getByRole("button", { name: /save/i }).click();
-  await expect(card.getByText("Edited in e2e")).toBeVisible();
-  await expect(card.getByText("New details.")).toBeVisible();
+  await expect(cardIn(page, "col-2", edited)).toBeVisible();
+
+  await page.reload();
+  await expect(cardIn(page, "col-2", edited)).toContainText("Edited details.");
+  await expect(cardIn(page, "col-2", title)).toHaveCount(0);
 });
 
-test("moves a card between columns", async ({ page }) => {
-  await page.goto("/");
-  const card = page.getByTestId("card-card-1");
-  const targetColumn = page.getByTestId("column-col-review");
-  const cardBox = await card.boundingBox();
-  const columnBox = await targetColumn.boundingBox();
-  if (!cardBox || !columnBox) {
-    throw new Error("Unable to resolve drag coordinates.");
-  }
+test("deleted card stays deleted after reload", async ({ page }) => {
+  const title = uniqueTitle("Delete me");
+  await addCard(page, "col-3", title);
+  await cardIn(page, "col-3", title).getByRole("button", { name: /^delete/i }).click();
+  await expect(cardIn(page, "col-3", title)).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('[data-testid^="column-"]')).toHaveCount(5);
+  await expect(cardIn(page, "col-3", title)).toHaveCount(0);
+});
 
-  await page.mouse.move(
-    cardBox.x + cardBox.width / 2,
-    cardBox.y + cardBox.height / 2
-  );
-  await page.mouse.down();
-  await page.mouse.move(
-    columnBox.x + columnBox.width / 2,
-    columnBox.y + 120,
-    { steps: 12 }
-  );
-  await page.mouse.up();
-  await expect(targetColumn.getByTestId("card-card-1")).toBeVisible();
+test("renamed column persists after reload", async ({ page }) => {
+  const name = uniqueTitle("Stage");
+  const input = column(page, "col-4").getByLabel("Column title");
+  await input.fill(name);
+  await input.press("Enter");
+  await expect(input).toHaveValue(name);
+  await page.reload();
+  await expect(column(page, "col-4").getByLabel("Column title")).toHaveValue(name);
+});
+
+test("dragged card persists in its new column after reload", async ({ page }) => {
+  const title = uniqueTitle("Drag me");
+  await addCard(page, "col-1", title);
+  await dragCardTo(page, title, "col-1", "col-5");
+  await expect(cardIn(page, "col-5", title)).toBeVisible();
+  await expect(cardIn(page, "col-1", title)).toHaveCount(0);
+
+  await page.reload();
+  await expect(cardIn(page, "col-5", title)).toBeVisible();
+  await expect(cardIn(page, "col-1", title)).toHaveCount(0);
+});
+
+test("board is the same after logging out and back in", async ({ page }) => {
+  const title = uniqueTitle("Survives logout");
+  await addCard(page, "col-2", title);
+  await page.getByRole("button", { name: /log out/i }).click();
+  await signIn(page);
+  await expect(cardIn(page, "col-2", title)).toBeVisible();
 });

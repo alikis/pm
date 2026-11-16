@@ -45,6 +45,15 @@ def test_board_persists_across_clients(client):
         assert column(other.get("/api/board").json(), 0)["title"] == "Ideas"
 
 
+def test_concurrent_requests(client):
+    # FastAPI may run the DB dependency and the route on different worker threads.
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        codes = list(pool.map(lambda _: client.get("/api/board").status_code, range(40)))
+    assert codes == [200] * 40
+
+
 def test_rename_column(client):
     col = column(client.get("/api/board").json(), 1)
     board = client.put(f"/api/columns/{col['id']}", json={"title": "Research"}).json()

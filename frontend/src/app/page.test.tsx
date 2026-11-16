@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Home from "@/app/page";
+import { makeBoard } from "@/test/fixtures";
 
 const jsonResponse = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -8,9 +9,12 @@ const jsonResponse = (status: number, body: unknown) =>
     headers: { "Content-Type": "application/json" },
   });
 
+// `handler` answers the auth routes; the board route always returns the fixture.
 const mockFetch = (handler: (url: string, init?: RequestInit) => Response) => {
   const fn = vi.fn((url: string, init?: RequestInit) =>
-    Promise.resolve(handler(url, init))
+    Promise.resolve(
+      url === "/api/board" ? jsonResponse(200, makeBoard()) : handler(url, init)
+    )
   );
   vi.stubGlobal("fetch", fn);
   return fn;

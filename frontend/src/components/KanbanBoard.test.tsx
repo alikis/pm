@@ -1,63 +1,145 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { KanbanBoard } from "@/components/KanbanBoard";
+import * as api from "@/lib/api";
+import type { BoardData } from "@/lib/kanban";
+import { makeBoard } from "@/test/fixtures";
 
-const getFirstColumn = () => screen.getAllByTestId(/column-/i)[0];
+vi.mock("@/lib/api");
+const mocked = vi.mocked(api);
+
+const renderBoard = async (onLogout = () => {}) => {
+  render(<KanbanBoard onLogout={onLogout} />);
+  return screen.findByTestId("column-col-1");
+};
+
+// Build the board the server would return after a change.
+const withChange = (change: (board: BoardData) => void) => {
+  const board = makeBoard();
+  change(board);
+  return board;
+};
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  mocked.fetchBoard.mockResolvedValue(makeBoard());
+});
 
 describe("KanbanBoard", () => {
-  it("renders five columns", () => {
+  it("shows a loading state, then the board from the API", async () => {
     render(<KanbanBoard onLogout={() => {}} />);
-    expect(screen.getAllByTestId(/column-/i)).toHaveLength(5);
+    expect(screen.getByText(/loading board/i)).toBeInTheDocument();
+    expect(await screen.findAllByTestId(/^column-/)).toHaveLength(5);
+    expect(screen.getByText("Align roadmap themes")).toBeInTheDocument();
+    expect(mocked.fetchBoard).toHaveBeenCalledOnce();
+  });
+
+  it("shows an error when the board cannot be loaded", async () => {
+    mocked.fetchBoard.mockRejectedValue(new Error("boom"));
+    render(<KanbanBoard onLogout={() => {}} />);
+    expect(await screen.findByText(/could not load the board/i)).toBeInTheDocument();
   });
 
   it("calls onLogout from the log out button", async () => {
     const onLogout = vi.fn();
-    render(<KanbanBoard onLogout={onLogout} />);
+    await renderBoard(onLogout);
     await userEvent.click(screen.getByRole("button", { name: /log out/i }));
     expect(onLogout).toHaveBeenCalledOnce();
   });
 
-  it("renames a column", async () => {
-    render(<KanbanBoard onLogout={() => {}} />);
-    const column = getFirstColumn();
+  it("renames a column on Enter", async () => {
+    mocked.renameColumn.mockResolvedValue(
+      withChange((b) => (b.columns[0].title = "Ideas"))
+    );
+    const column = await renderBoard();
     const input = within(column).getByLabelText("Column title");
     await userEvent.clear(input);
-    await userEvent.type(input, "New Name");
-    expect(input).toHaveValue("New Name");
+    await userEvent.type(input, "Ideas{Enter}");
+
+    expect(mocked.renameColumn).toHaveBeenCalledExactlyOnceWith("col-1", "Ideas");
+    expect(within(column).getByLabelText("Column title")).toHaveValue("Ideas");
   });
 
-  it("adds and removes a card", async () => {
-    render(<KanbanBoard onLogout={() => {}} />);
-    const column = getFirstColumn();
-    const addButton = within(column).getByRole("button", {
-      name: /add a card/i,
-    });
-    await userEvent.click(addButton);
+  it("renames a column on blur, not on every keystroke", async () => {
+    mocked.renameColumn.mockResolvedValue(
+      withChange((b) => (b.columns[0].title = "Ideas"))
+    );
+    const column = await renderBoard();
+    const input = within(column).getByLabelText("Column title");
+    await userEvent.clear(input);
+    await userEvent.type(input, "Ideas");
+    expect(mocked.renameColumn).not.toHaveBeenCalled();
 
-    const titleInput = within(column).getByPlaceholderText(/card title/i);
-    await userEvent.type(titleInput, "New card");
-    const detailsInput = within(column).getByPlaceholderText(/details/i);
-    await userEvent.type(detailsInput, "Notes");
+    await userEvent.click(document.body);
+    expect(mocked.renameColumn).toHaveBeenCalledExactlyOnceWith("col-1", "Ideas");
+  });
 
+  it("does not save an unchanged or empty column title", async () => {
+    const column = await renderBoard();
+    const input = within(column).getByLabelText("Column title");
+    await userEvent.click(input);
+    await userEvent.click(document.body);
+    await userEvent.clear(input);
+    await userEvent.click(document.body);
+
+    expect(mocked.renameColumn).not.toHaveBeenCalled();
+    expect(input).toHaveValue("Backlog");
+  });
+
+  it("reverts a column title on Escape", async () => {
+    const column = await renderBoard();
+    const input = within(column).getByLabelText("Column title");
+    await userEvent.clear(input);
+    await userEvent.type(input, "Draft{Escape}");
+
+    expect(mocked.renameColumn).not.toHaveBeenCalled();
+    expect(input).toHaveValue("Backlog");
+  });
+
+  it("adds a card", async () => {
+    mocked.createCard.mockResolvedValue(
+      withChange((b) => {
+        b.cards["card-9"] = { id: "card-9", title: "New card", details: "Notes" };
+        b.columns[0].cardIds.push("card-9");
+      })
+    );
+    const column = await renderBoard();
+    await userEvent.click(within(column).getByRole("button", { name: /add a card/i }));
+    await userEvent.type(within(column).getByPlaceholderText(/card title/i), "New card");
+    await userEvent.type(within(column).getByPlaceholderText(/details/i), "Notes");
     await userEvent.click(within(column).getByRole("button", { name: /add card/i }));
 
-    expect(within(column).getByText("New card")).toBeInTheDocument();
+    expect(mocked.createCard).toHaveBeenCalledExactlyOnceWith("col-1", "New card", "Notes");
+    expect(await within(column).findByText("New card")).toBeInTheDocument();
+  });
 
-    const deleteButton = within(column).getByRole("button", {
-      name: /delete new card/i,
-    });
-    await userEvent.click(deleteButton);
+  it("deletes a card", async () => {
+    mocked.deleteCard.mockResolvedValue(
+      withChange((b) => {
+        delete b.cards["card-1"];
+        b.columns[0].cardIds = ["card-2"];
+      })
+    );
+    const column = await renderBoard();
+    await userEvent.click(
+      within(column).getByRole("button", { name: /delete align roadmap themes/i })
+    );
 
-    expect(within(column).queryByText("New card")).not.toBeInTheDocument();
+    expect(mocked.deleteCard).toHaveBeenCalledExactlyOnceWith("card-1");
+    expect(within(column).queryByText("Align roadmap themes")).not.toBeInTheDocument();
   });
 
   it("edits a card", async () => {
-    render(<KanbanBoard onLogout={() => {}} />);
+    mocked.updateCard.mockResolvedValue(
+      withChange((b) => {
+        b.cards["card-1"] = { id: "card-1", title: "Updated title", details: "Updated details" };
+      })
+    );
+    await renderBoard();
     const card = screen.getByTestId("card-card-1");
     await userEvent.click(
       within(card).getByRole("button", { name: /edit align roadmap themes/i })
     );
-
     const titleInput = within(card).getByLabelText("Card title");
     expect(titleInput).toHaveValue("Align roadmap themes");
     await userEvent.clear(titleInput);
@@ -67,12 +149,15 @@ describe("KanbanBoard", () => {
     await userEvent.type(detailsInput, "Updated details");
     await userEvent.click(within(card).getByRole("button", { name: /save/i }));
 
-    expect(within(card).getByText("Updated title")).toBeInTheDocument();
+    expect(mocked.updateCard).toHaveBeenCalledExactlyOnceWith(
+      "card-1", "Updated title", "Updated details"
+    );
+    expect(await within(card).findByText("Updated title")).toBeInTheDocument();
     expect(within(card).getByText("Updated details")).toBeInTheDocument();
   });
 
   it("cancels editing without saving", async () => {
-    render(<KanbanBoard onLogout={() => {}} />);
+    await renderBoard();
     const card = screen.getByTestId("card-card-1");
     await userEvent.click(
       within(card).getByRole("button", { name: /edit align roadmap themes/i })
@@ -82,7 +167,19 @@ describe("KanbanBoard", () => {
     await userEvent.type(titleInput, "Discarded");
     await userEvent.click(within(card).getByRole("button", { name: /cancel/i }));
 
+    expect(mocked.updateCard).not.toHaveBeenCalled();
     expect(within(card).getByText("Align roadmap themes")).toBeInTheDocument();
-    expect(within(card).queryByText("Discarded")).not.toBeInTheDocument();
+  });
+
+  it("shows an error and reloads the saved board when a save fails", async () => {
+    mocked.deleteCard.mockRejectedValue(new Error("boom"));
+    const column = await renderBoard();
+    await userEvent.click(
+      within(column).getByRole("button", { name: /delete align roadmap themes/i })
+    );
+
+    expect(await screen.findByText(/could not save your change/i)).toBeInTheDocument();
+    expect(mocked.fetchBoard).toHaveBeenCalledTimes(2);
+    expect(within(column).getByText("Align roadmap themes")).toBeInTheDocument();
   });
 });

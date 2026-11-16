@@ -109,11 +109,12 @@ Success criteria:
 
 ## Part 7: Frontend + Backend
 
-- [ ] `frontend/src/lib/api.ts`: small typed fetch wrapper for the board routes
-- [ ] Board loads from `GET /api/board` instead of `initialData`
-- [ ] Each action (rename, add, edit, delete, move) calls the API, then updates local state from the response
-- [ ] Column rename saves on blur/Enter, not every keystroke
-- [ ] Simple loading and error states
+- [x] `frontend/src/lib/api.ts`: small typed fetch wrapper for the board routes
+- [x] Board loads from `GET /api/board` instead of `initialData`
+- [x] Each action (rename, add, edit, delete, move) calls the API, then updates local state from the response
+- [x] Column rename saves on blur/Enter, not every keystroke
+- [x] Simple loading and error states
+- [x] Fix: SQLite connections opened with `check_same_thread=False` (FastAPI may run the DB dependency and the route on different threads; found by e2e under concurrency)
 - [x] Playwright e2e uses a fresh temporary database per run (done early in Part 6)
 
 Tests:
