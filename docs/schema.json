@@ -1,0 +1,51 @@
+{
+  "database": "SQLite",
+  "file": "backend/data/kanban.db",
+  "pragmas": ["foreign_keys = ON"],
+  "tables": {
+    "users": {
+      "columns": {
+        "id": "INTEGER PRIMARY KEY",
+        "username": "TEXT NOT NULL UNIQUE"
+      }
+    },
+    "boards": {
+      "columns": {
+        "id": "INTEGER PRIMARY KEY",
+        "user_id": "INTEGER NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE"
+      },
+      "notes": "UNIQUE on user_id enforces one board per user for the MVP; drop it to allow several boards."
+    },
+    "columns": {
+      "columns": {
+        "id": "INTEGER PRIMARY KEY",
+        "board_id": "INTEGER NOT NULL REFERENCES boards(id) ON DELETE CASCADE",
+        "title": "TEXT NOT NULL",
+        "position": "INTEGER NOT NULL"
+      },
+      "indexes": ["UNIQUE (board_id, position)"]
+    },
+    "cards": {
+      "columns": {
+        "id": "INTEGER PRIMARY KEY",
+        "column_id": "INTEGER NOT NULL REFERENCES columns(id) ON DELETE CASCADE",
+        "title": "TEXT NOT NULL",
+        "details": "TEXT NOT NULL DEFAULT ''",
+        "position": "INTEGER NOT NULL"
+      },
+      "indexes": ["(column_id, position)"]
+    }
+  },
+  "api_shape": {
+    "description": "GET /api/board returns the frontend BoardData shape. Integer ids are exposed as prefixed strings so column and card ids never collide in drag and drop.",
+    "example": {
+      "columns": [
+        { "id": "col-1", "title": "Backlog", "cardIds": ["card-1", "card-2"] }
+      ],
+      "cards": {
+        "card-1": { "id": "card-1", "title": "Align roadmap themes", "details": "Draft quarterly themes with impact statements and metrics." },
+        "card-2": { "id": "card-2", "title": "Gather customer signals", "details": "Review support tags, sales notes, and churn feedback." }
+      }
+    }
+  }
+}

@@ -78,10 +78,10 @@ Success criteria:
 
 ## Part 5: Database modeling
 
-- [ ] Propose schema: `users`, `boards` (one per user for MVP), `columns` (board_id, title, position), `cards` (column_id, title, details, position)
-- [ ] Save schema as JSON in `docs/schema.json`
-- [ ] Document approach in `docs/DATABASE.md`: tables, ordering via integer positions, creation and seeding on startup, how the board maps to the frontend `BoardData` shape
-- [ ] User reviews and approves schema (User sign-off)
+- [x] Propose schema: `users`, `boards` (one per user for MVP), `columns` (board_id, title, position), `cards` (column_id, title, details, position)
+- [x] Save schema as JSON in `docs/schema.json`
+- [x] Document approach in `docs/DATABASE.md`: tables, ordering via integer positions, creation and seeding on startup, how the board maps to the frontend `BoardData` shape
+- [x] User reviews and approves schema (User sign-off)
 
 Success criteria: user approves the schema and documentation.
 
