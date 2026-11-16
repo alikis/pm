@@ -141,12 +141,13 @@ Success criteria:
 
 ## Part 9: AI with board context and Structured Outputs
 
-- [ ] Define Pydantic response model: `{ message: str, board: BoardData | null }`
-- [ ] `POST /api/chat`: accepts `{ message, history }`; builds a system prompt describing the app and the rules for editing the board, includes the current board JSON, history, and the user message
-- [ ] Call the model with Structured Outputs (JSON schema response format) and parse into the response model
-- [ ] If `board` is returned, validate it (column ids unchanged, cards reference valid columns) and save it in one transaction, updating column titles and replacing cards
-- [ ] Return `{ message, board_updated: bool }`
-- [ ] Remove the `/api/ai/test` route
+- [x] Define Pydantic response model: `{ message, board | null }`, where the board is nested (columns containing their cards in order; new cards have id null)
+- [x] `POST /api/chat`: accepts `{ message, history }`; builds a system prompt describing the app and the rules for editing the board, includes the current board JSON, history, and the user message
+- [x] Call the model with Structured Outputs (`messages.parse` with the Pydantic model) and parse into the response model
+- [x] If `board` is returned, validate it (same columns, known and unique card ids, non-empty titles) and save it in one transaction; invalid boards or unusable replies return 502 and nothing is written
+- [x] Return `{ message, boardUpdated: bool }` (camelCase to match the rest of the API)
+- [x] Remove the `/api/ai/test` route
+- [x] Live check: 4-step chat (add 3 cards, move to top of another column, edit title and details, delete plus a question) all applied correctly; 4 calls cost $0.00184
 
 Tests:
 - pytest with the AI mocked: reply-only response leaves the board unchanged; board update is saved; invalid board is rejected and the board is unchanged; history is passed through
