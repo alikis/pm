@@ -4,7 +4,7 @@ Kanban board with AI chat. Runs locally in Docker.
 
 ## Run
 
-Requires Docker. Put `OPENROUTER_API_KEY` in `.env` at the project root.
+Requires Docker. Put `ANTHROPIC_API_KEY` in `.env` at the project root.
 
 - Mac/Linux: `./scripts/start.sh`, then `./scripts/stop.sh`
 - Windows: `./scripts/start.ps1`, then `./scripts/stop.ps1`

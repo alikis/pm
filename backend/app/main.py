@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
+from app.ai import router as ai_router
 from app.auth import router as auth_router
 from app.board import router as board_router
 from app.db import init_db
@@ -27,6 +28,7 @@ app.add_middleware(
 )
 app.include_router(auth_router)
 app.include_router(board_router)
+app.include_router(ai_router)
 
 
 @app.get("/api/health")

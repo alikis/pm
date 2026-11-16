@@ -8,7 +8,7 @@ Each part has a checklist (checked off by the agent as work completes), tests, a
 - Backend: FastAPI, Python managed with `uv`. Single container, single port (8000).
 - Auth: backend validates hardcoded credentials (`user` / `password`) and sets a signed session cookie. All board API routes resolve the user from the cookie.
 - Database: SQLite via the standard library `sqlite3` module (no ORM). DB file in `backend/data/` (mounted as a Docker volume so it persists). Created and seeded on startup if missing.
-- AI: OpenRouter via the `openai` Python SDK pointed at OpenRouter's base URL, model `openai/gpt-oss-120b`. Structured Outputs return a reply plus an optional full replacement board, which the backend validates and saves.
+- AI: Anthropic API via the official `anthropic` Python SDK, model `claude-haiku-5-5` at `low` effort (switched from OpenRouter / `openai/gpt-oss-120b` at the user's request in Part 8; Haiku chosen to keep cost as low as possible within a $5 credit). Structured Outputs return a reply plus an optional full replacement board, which the backend validates and saves.
 - Tests: Vitest for frontend units, pytest for backend, Playwright for end-to-end. From Part 4 onward, Playwright runs the built static export on the real FastAPI backend (the same stack as the container, without a Docker rebuild per run).
 
 ## Part 1: Plan
@@ -126,13 +126,15 @@ Success criteria:
 
 ## Part 8: AI connectivity
 
-- [ ] User provides `OPENROUTER_API_KEY` in `.env` at project root
-- [ ] Add `openai` dependency; `backend/app/ai.py` creates a client with OpenRouter base URL and model `openai/gpt-oss-120b`
-- [ ] Temporary `POST /api/ai/test` route that asks "What is 2+2?" and returns the answer
+- [x] User provides `ANTHROPIC_API_KEY` in `.env` at project root
+- [x] Anthropic account has API credit
+- [x] Add `anthropic` dependency; `backend/app/ai.py` creates the client and calls model `claude-haiku-5-5`
+- [x] Live check: answer "4", 23 input / 3 output tokens, about $0.000004 per call
+- [x] Temporary `POST /api/ai/test` route that asks "What is 2+2?" and returns the answer
 
 Tests:
 - pytest unit test with the client mocked
-- pytest integration test (skipped when the key is absent) that calls OpenRouter and asserts the answer contains "4"
+- pytest integration test (skipped when the key is absent) that calls the Anthropic API and asserts the answer contains "4"
 
 Success criteria:
 - Integration test passes with a real key; manual call to the route returns 4
