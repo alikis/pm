@@ -4,6 +4,7 @@ import {
   fetchBoard,
   moveCardTo,
   renameColumn,
+  sendChat,
   updateCard,
 } from "@/lib/api";
 import { makeBoard } from "@/test/fixtures";
@@ -69,6 +70,16 @@ describe("api", () => {
   it("deleteCard sends DELETE", async () => {
     await deleteCard("card-3");
     expect(lastCall()).toEqual({ url: "/api/cards/card-3", method: "DELETE", body: undefined });
+  });
+
+  it("sendChat POSTs the message and history and returns the reply", async () => {
+    const reply = { message: "Done.", boardUpdated: true };
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify(reply), { status: 200 }));
+    const history = [{ role: "user" as const, content: "Hi" }];
+    expect(await sendChat("Add a card", history)).toEqual(reply);
+    expect(lastCall()).toEqual({
+      url: "/api/chat", method: "POST", body: { message: "Add a card", history },
+    });
   });
 
   it("throws on a non-OK response", async () => {

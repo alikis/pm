@@ -11,6 +11,8 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
+import clsx from "clsx";
+import { ChatSidebar } from "@/components/ChatSidebar";
 import { KanbanColumn } from "@/components/KanbanColumn";
 import { KanbanCardPreview } from "@/components/KanbanCardPreview";
 import { cardPosition, moveCard, type BoardData } from "@/lib/kanban";
@@ -31,6 +33,7 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
   const [board, setBoard] = useState<BoardData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [activeCardId, setActiveCardId] = useState<string | null>(null);
+  const [chatOpen, setChatOpen] = useState(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -103,7 +106,7 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
   const activeCard = activeCardId ? board.cards[activeCardId] : null;
 
   return (
-    <div className="relative overflow-hidden">
+    <div className={clsx("relative overflow-hidden", chatOpen && "lg:mr-[400px]")}>
       <div className="pointer-events-none absolute left-0 top-0 h-[420px] w-[420px] -translate-x-1/3 -translate-y-1/3 rounded-full bg-[radial-gradient(circle,_rgba(32,157,215,0.25)_0%,_rgba(32,157,215,0.05)_55%,_transparent_70%)]" />
       <div className="pointer-events-none absolute bottom-0 right-0 h-[520px] w-[520px] translate-x-1/4 translate-y-1/4 rounded-full bg-[radial-gradient(circle,_rgba(117,57,145,0.18)_0%,_rgba(117,57,145,0.05)_55%,_transparent_75%)]" />
 
@@ -122,14 +125,24 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
                 and capture quick notes without getting buried in settings.
               </p>
             </div>
-            <div className="flex flex-col items-end gap-3">
-              <button
-                type="button"
-                onClick={onLogout}
-                className="rounded-full border border-[var(--stroke)] px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--navy-dark)] transition hover:border-[var(--primary-blue)]"
-              >
-                Log out
-              </button>
+            <div className="ml-auto flex flex-col items-end gap-3">
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setChatOpen((open) => !open)}
+                  aria-expanded={chatOpen}
+                  className="rounded-full bg-[var(--primary-blue)] px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white transition hover:brightness-110"
+                >
+                  AI Assistant
+                </button>
+                <button
+                  type="button"
+                  onClick={onLogout}
+                  className="rounded-full border border-[var(--stroke)] px-4 py-2 text-xs font-semibold uppercase tracking-wide text-[var(--navy-dark)] transition hover:border-[var(--primary-blue)]"
+                >
+                  Log out
+                </button>
+              </div>
               <div className="rounded-2xl border border-[var(--stroke)] bg-[var(--surface)] px-5 py-4">
                 <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[var(--gray-text)]">
                   Focus
@@ -168,7 +181,8 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
           onDragStart={handleDragStart}
           onDragEnd={handleDragEnd}
         >
-          <section className="grid gap-6 lg:grid-cols-5">
+          {/* Columns keep a readable width; the board scrolls sideways when space is tight. */}
+          <section className="grid gap-6 pb-4 lg:grid-cols-[repeat(5,minmax(220px,1fr))] lg:overflow-x-auto">
             {board.columns.map((column) => (
               <KanbanColumn
                 key={column.id}
@@ -190,6 +204,11 @@ export const KanbanBoard = ({ onLogout }: KanbanBoardProps) => {
           </DragOverlay>
         </DndContext>
       </main>
+
+      {/* Kept mounted while closed so the conversation survives closing the panel. */}
+      <div hidden={!chatOpen}>
+        <ChatSidebar onClose={() => setChatOpen(false)} onBoardUpdated={reload} />
+      </div>
     </div>
   );
 };

@@ -171,6 +171,39 @@ describe("KanbanBoard", () => {
     expect(within(card).getByText("Align roadmap themes")).toBeInTheDocument();
   });
 
+  it("opens and closes the AI assistant, keeping the conversation", async () => {
+    mocked.sendChat.mockResolvedValue({ message: "Hello there", boardUpdated: false });
+    await renderBoard();
+    const toggle = screen.getByRole("button", { name: /ai assistant/i });
+    expect(screen.queryByRole("complementary", { name: /ai assistant/i })).not.toBeInTheDocument();
+
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await userEvent.type(screen.getByLabelText("Message"), "Hi{Enter}");
+    await screen.findByText("Hello there");
+
+    await userEvent.click(screen.getByRole("button", { name: /close assistant/i }));
+    expect(screen.queryByRole("complementary", { name: /ai assistant/i })).not.toBeInTheDocument();
+    await userEvent.click(toggle);
+    expect(screen.getByText("Hello there")).toBeInTheDocument();
+  });
+
+  it("reloads the board when the AI updates it", async () => {
+    mocked.sendChat.mockResolvedValue({ message: "Added it.", boardUpdated: true });
+    await renderBoard();
+    mocked.fetchBoard.mockResolvedValue(
+      withChange((b) => {
+        b.cards["card-9"] = { id: "card-9", title: "From the AI", details: "" };
+        b.columns[3].cardIds.push("card-9");
+      })
+    );
+    await userEvent.click(screen.getByRole("button", { name: /ai assistant/i }));
+    await userEvent.type(screen.getByLabelText("Message"), "Add a card{Enter}");
+
+    expect(await within(screen.getByTestId("column-col-4")).findByText("From the AI")).toBeInTheDocument();
+    expect(mocked.fetchBoard).toHaveBeenCalledTimes(2);
+  });
+
   it("shows an error and reloads the saved board when a save fails", async () => {
     mocked.deleteCard.mockRejectedValue(new Error("boom"));
     const column = await renderBoard();

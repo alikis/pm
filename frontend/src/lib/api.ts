@@ -1,10 +1,13 @@
 import type { BoardData } from "@/lib/kanban";
 
-const request = async (
+export type ChatTurn = { role: "user" | "assistant"; content: string };
+export type ChatReply = { message: string; boardUpdated: boolean };
+
+const request = async <T = BoardData>(
   url: string,
   method = "GET",
   body?: unknown
-): Promise<BoardData> => {
+): Promise<T> => {
   const response = await fetch(url, {
     method,
     headers: body === undefined ? undefined : { "Content-Type": "application/json" },
@@ -32,3 +35,6 @@ export const moveCardTo = (cardId: string, columnId: string, position: number) =
 
 export const deleteCard = (cardId: string) =>
   request(`/api/cards/${cardId}`, "DELETE");
+
+export const sendChat = (message: string, history: ChatTurn[]) =>
+  request<ChatReply>("/api/chat", "POST", { message, history });

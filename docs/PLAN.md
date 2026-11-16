@@ -158,11 +158,13 @@ Success criteria:
 
 ## Part 10: AI chat sidebar
 
-- [ ] Collapsible sidebar on the board page using the project color scheme
-- [ ] Message list (user and assistant), input box, purple send button, pending indicator
-- [ ] Conversation history kept in frontend state and sent with each message
-- [ ] When `board_updated` is true, refetch the board so the UI updates automatically
-- [ ] Error message shown in the chat if the call fails
+- [x] Collapsible sidebar on the board page using the project color scheme
+- [x] Message list (user and assistant), input box, purple send button, pending indicator
+- [x] Conversation history kept in frontend state and sent with each message (survives closing the panel)
+- [x] When `boardUpdated` is true, refetch the board so the UI updates automatically
+- [x] Error message shown in the chat if the call fails
+- [x] Columns keep a 220px minimum width; the board scrolls sideways when the open sidebar leaves too little room
+- [x] Manual check with the real model in the container: one message moved a card and added another; the board updated without a reload
 
 Tests:
 - Vitest with API mocked: send message shows reply; `board_updated` triggers board refetch; error state
