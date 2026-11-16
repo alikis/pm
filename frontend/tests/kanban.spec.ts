@@ -1,4 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { signIn } from "./helpers";
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+  await signIn(page);
+});
 
 test("loads the kanban board", async ({ page }) => {
   await page.goto("/");

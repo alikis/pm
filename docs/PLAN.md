@@ -9,7 +9,7 @@ Each part has a checklist (checked off by the agent as work completes), tests, a
 - Auth: backend validates hardcoded credentials (`user` / `password`) and sets a signed session cookie. All board API routes resolve the user from the cookie.
 - Database: SQLite via the standard library `sqlite3` module (no ORM). DB file in `backend/data/` (mounted as a Docker volume so it persists). Created and seeded on startup if missing.
 - AI: OpenRouter via the `openai` Python SDK pointed at OpenRouter's base URL, model `openai/gpt-oss-120b`. Structured Outputs return a reply plus an optional full replacement board, which the backend validates and saves.
-- Tests: Vitest for frontend units, pytest for backend, Playwright for end-to-end. From Part 7 onward, Playwright runs against the Docker container.
+- Tests: Vitest for frontend units, pytest for backend, Playwright for end-to-end. From Part 4 onward, Playwright runs the built static export on the real FastAPI backend (the same stack as the container, without a Docker rebuild per run).
 
 ## Part 1: Plan
 
@@ -60,11 +60,12 @@ Success criteria:
 
 ## Part 4: Fake user sign in
 
-- [ ] Backend: `POST /api/auth/login` validates `user`/`password` and sets a signed HTTP-only session cookie; `POST /api/auth/logout` clears it; `GET /api/auth/me` returns the current user or 401
-- [ ] Session secret from env var with a fixed dev default
-- [ ] Frontend: on load, call `/api/auth/me`; show a login form if 401, the board if signed in
-- [ ] Login form shows an error on bad credentials
-- [ ] Logout button in the board header returns to the login form
+- [x] Backend: `POST /api/auth/login` validates `user`/`password` and sets a signed HTTP-only session cookie; `POST /api/auth/logout` clears it; `GET /api/auth/me` returns the current user or 401
+- [x] Session secret from env var with a fixed dev default
+- [x] Frontend: on load, call `/api/auth/me`; show a login form if 401, the board if signed in
+- [x] Login form shows an error on bad credentials
+- [x] Logout button in the board header returns to the login form
+- [x] Playwright now builds the static export and serves it from the real FastAPI backend on port 8100 (same stack as the container), since auth needs the backend
 
 Tests:
 - pytest: login success sets cookie; wrong credentials return 401; `me` with/without cookie; logout clears session
@@ -113,11 +114,11 @@ Success criteria:
 - [ ] Each action (rename, add, edit, delete, move) calls the API, then updates local state from the response
 - [ ] Column rename saves on blur/Enter, not every keystroke
 - [ ] Simple loading and error states
-- [ ] Switch Playwright config to target the container at http://localhost:8000
+- [ ] Playwright e2e uses a fresh temporary database per run
 
 Tests:
 - Vitest: board components with API mocked; each action calls the right endpoint
-- Playwright (against container): every action persists after page reload; drag and drop across columns persists; logout/login shows the same board
+- Playwright (built export on the real backend): every action persists after page reload; drag and drop across columns persists; logout/login shows the same board
 
 Success criteria:
 - The board is fully persistent; all tests pass
