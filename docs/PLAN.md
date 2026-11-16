@@ -42,11 +42,12 @@ Success criteria:
 
 ## Part 3: Add in Frontend
 
-- [ ] Set `output: "export"` in `frontend/next.config.ts`
-- [ ] Multi-stage Dockerfile: Node stage runs `npm ci && npm run build`; Python stage copies `frontend/out` into the backend's static directory
-- [ ] FastAPI serves the static export at `/` (API routes under `/api` take precedence)
-- [ ] Add card editing (title and details) to the frontend, since it is a business requirement the demo lacks
-- [ ] Remove placeholder HTML from Part 2
+- [x] Set `output: "export"` in `frontend/next.config.ts`
+- [x] Multi-stage Dockerfile: Node stage runs `npm ci && npm run build`; Python stage copies `frontend/out` into the backend's static directory
+- [x] FastAPI serves the static export at `/` (API routes under `/api` take precedence)
+- [x] Add card editing (title and details) to the frontend, since it is a business requirement the demo lacks
+- [x] Remove placeholder HTML from Part 2
+- [x] Playwright dev server moved to port 3100 (port 3000 is commonly taken, e.g. by Grafana)
 
 Tests:
 - Vitest: existing tests pass; add tests for card editing
